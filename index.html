@@ -149,21 +149,6 @@
   }
   .search-box input:focus{outline:3px solid var(--gold);outline-offset:1px}
   .count{font-size:.95rem;color:var(--ink-soft);padding-bottom:12px;white-space:nowrap}
-  .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
-  .chip{
-    appearance:none;
-    border:2px solid var(--brown);
-    background:var(--paper);
-    color:var(--brown);
-    font-size:.9rem;
-    font-weight:600;
-    padding:6px 14px;
-    border-radius:999px;
-    cursor:pointer;
-  }
-  .chip:hover{background:var(--tan)}
-  .chip:focus-visible{outline:3px solid var(--gold);outline-offset:1px}
-  .chip[aria-pressed="true"]{background:var(--brown);color:#FBF3E4}
 
   /* ---------- sections & grid ---------- */
   section{padding:30px 0 6px}
@@ -297,7 +282,6 @@
       </div>
       <p class="count" id="count" role="status" aria-live="polite"></p>
     </div>
-    <div class="chips" id="chips" role="group" aria-label="Filter by category"></div>
   </div>
 
   <section id="featured-section" aria-labelledby="featured-heading">
@@ -339,7 +323,6 @@
   var grid = document.getElementById("grid");
   var featuredGrid = document.getElementById("featured-grid");
   var featuredSection = document.getElementById("featured-section");
-  var chipsEl = document.getElementById("chips");
   var searchEl = document.getElementById("search");
   var countEl = document.getElementById("count");
   var emptyEl = document.getElementById("empty");
@@ -424,32 +407,28 @@
 
   function setCategory(c){
     activeCategory = c;
-    Array.prototype.forEach.call(chipsEl.children, function(ch){
-      ch.setAttribute("aria-pressed", ch.textContent === (c === "All" ? "All products" : c) ? "true" : "false");
-    });
     render();
-  }
-
-  function buildChips(){
-    var present = {};
-    products.forEach(function(p){ present[p.category] = true; });
-    var cats = ["All"].concat(CATEGORY_ORDER.filter(function(c){ return present[c]; }));
-    chipsEl.innerHTML = "";
-    cats.forEach(function(c){
-      var b = document.createElement("button");
-      b.type = "button";
-      b.className = "chip";
-      b.textContent = c === "All" ? "All products" : c;
-      b.setAttribute("aria-pressed", c === activeCategory ? "true" : "false");
-      b.addEventListener("click", function(){ setCategory(c); });
-      chipsEl.appendChild(b);
-    });
   }
 
   function buildMenu(){
     var counts = {};
     products.forEach(function(p){ counts[p.category] = (counts[p.category] || 0) + 1; });
     menuCats.innerHTML = "";
+    var allBtn = document.createElement("button");
+    allBtn.type = "button";
+    var allName = document.createElement("span");
+    allName.textContent = "All products";
+    var allCount = document.createElement("span");
+    allCount.className = "menu-count";
+    allCount.textContent = products.length;
+    allBtn.appendChild(allName);
+    allBtn.appendChild(allCount);
+    allBtn.addEventListener("click", function(){
+      setCategory("All");
+      closeMenu();
+      document.getElementById("all-heading").scrollIntoView({behavior:"smooth"});
+    });
+    menuCats.appendChild(allBtn);
     CATEGORY_ORDER.forEach(function(c){
       if (!counts[c]) return;
       var b = document.createElement("button");
@@ -481,7 +460,6 @@
       products = data.products || [];
       featuredPdps = data.featured || [];
       products.forEach(function(p){ byPdp[p.pdp] = p; });
-      buildChips();
       buildMenu();
       render();
     })
