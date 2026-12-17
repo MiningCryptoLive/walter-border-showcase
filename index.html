@@ -57,6 +57,67 @@
     color:#F5E9D2;
   }
 
+  /* ---------- collapsing menu ---------- */
+  .menu-toggle{
+    margin-top:20px;
+    appearance:none;
+    display:inline-flex;
+    align-items:center;
+    gap:10px;
+    background:var(--gold);
+    color:var(--brown);
+    border:2px solid var(--gold);
+    font-size:1rem;
+    font-weight:800;
+    letter-spacing:.02em;
+    padding:10px 18px;
+    border-radius:10px;
+    cursor:pointer;
+  }
+  .menu-toggle:hover{background:#DBA62E}
+  .menu-toggle:focus-visible{outline:3px solid #FBF3E4;outline-offset:2px}
+  .menu-toggle .bars{font-size:1.15rem;line-height:1}
+  .site-menu{
+    margin-top:14px;
+    background:var(--paper);
+    border:2px solid var(--gold);
+    border-radius:14px;
+    padding:10px;
+    max-width:560px;
+    box-shadow:0 6px 18px rgba(0,0,0,.25);
+  }
+  .site-menu[hidden]{display:none}
+  .site-menu a,
+  .site-menu button{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    width:100%;
+    text-align:left;
+    appearance:none;
+    background:none;
+    border:none;
+    border-radius:9px;
+    padding:11px 13px;
+    font-size:1rem;
+    font-weight:650;
+    color:var(--ink);
+    text-decoration:none;
+    cursor:pointer;
+    font-family:inherit;
+  }
+  .site-menu a:hover,.site-menu button:hover{background:var(--tan)}
+  .site-menu a:focus-visible,.site-menu button:focus-visible{outline:3px solid var(--gold);outline-offset:1px}
+  .site-menu .menu-count{font-size:.85rem;font-weight:600;color:var(--ink-soft)}
+  .site-menu .menu-label{
+    padding:10px 13px 4px;
+    font-size:.75rem;
+    font-weight:800;
+    letter-spacing:.07em;
+    text-transform:uppercase;
+    color:var(--accent-dark);
+  }
+
   /* ---------- controls ---------- */
   .controls{
     position:sticky;
@@ -214,6 +275,15 @@
     <div class="wordmark">Walter <span class="paw">Border</span></div>
     <p class="tagline">Walter approved picks from the TikTok Shop</p>
     <p class="meet">Walter is a 50-lb terrier mix who tests everything in this showcase at home in Ohio — if it's listed here, it earned the paw of approval from him and his human, Randy.</p>
+    <button type="button" class="menu-toggle" id="menu-toggle" aria-expanded="false" aria-controls="site-menu">
+      <span class="bars" aria-hidden="true">☰</span> Menu
+    </button>
+    <nav class="site-menu" id="site-menu" aria-label="Site menu" hidden>
+      <a href="#featured-section">★ Walter's Top Picks</a>
+      <a href="#all-heading">The Full Showcase</a>
+      <div class="menu-label" id="menu-cats-label">Shop by category</div>
+      <div id="menu-cats" role="group" aria-labelledby="menu-cats-label"></div>
+    </nav>
   </div>
 </header>
 
@@ -273,6 +343,25 @@
   var searchEl = document.getElementById("search");
   var countEl = document.getElementById("count");
   var emptyEl = document.getElementById("empty");
+  var menuToggle = document.getElementById("menu-toggle");
+  var siteMenu = document.getElementById("site-menu");
+  var menuCats = document.getElementById("menu-cats");
+
+  function closeMenu(){
+    siteMenu.hidden = true;
+    menuToggle.setAttribute("aria-expanded", "false");
+  }
+  menuToggle.addEventListener("click", function(){
+    var opening = siteMenu.hidden;
+    siteMenu.hidden = !opening;
+    menuToggle.setAttribute("aria-expanded", opening ? "true" : "false");
+  });
+  document.addEventListener("keydown", function(e){
+    if (e.key === "Escape" && !siteMenu.hidden){ closeMenu(); menuToggle.focus(); }
+  });
+  Array.prototype.forEach.call(siteMenu.querySelectorAll("a"), function(a){
+    a.addEventListener("click", closeMenu);
+  });
 
   var products = [];
   var byPdp = {};
@@ -333,6 +422,14 @@
     countEl.textContent = "Showing " + shown.length + " of " + products.length + " products";
   }
 
+  function setCategory(c){
+    activeCategory = c;
+    Array.prototype.forEach.call(chipsEl.children, function(ch){
+      ch.setAttribute("aria-pressed", ch.textContent === (c === "All" ? "All products" : c) ? "true" : "false");
+    });
+    render();
+  }
+
   function buildChips(){
     var present = {};
     products.forEach(function(p){ present[p.category] = true; });
@@ -344,14 +441,32 @@
       b.className = "chip";
       b.textContent = c === "All" ? "All products" : c;
       b.setAttribute("aria-pressed", c === activeCategory ? "true" : "false");
-      b.addEventListener("click", function(){
-        activeCategory = c;
-        Array.prototype.forEach.call(chipsEl.children, function(ch){
-          ch.setAttribute("aria-pressed", ch === b ? "true" : "false");
-        });
-        render();
-      });
+      b.addEventListener("click", function(){ setCategory(c); });
       chipsEl.appendChild(b);
+    });
+  }
+
+  function buildMenu(){
+    var counts = {};
+    products.forEach(function(p){ counts[p.category] = (counts[p.category] || 0) + 1; });
+    menuCats.innerHTML = "";
+    CATEGORY_ORDER.forEach(function(c){
+      if (!counts[c]) return;
+      var b = document.createElement("button");
+      b.type = "button";
+      var name = document.createElement("span");
+      name.textContent = c;
+      var n = document.createElement("span");
+      n.className = "menu-count";
+      n.textContent = counts[c];
+      b.appendChild(name);
+      b.appendChild(n);
+      b.addEventListener("click", function(){
+        setCategory(c);
+        closeMenu();
+        document.getElementById("all-heading").scrollIntoView({behavior:"smooth"});
+      });
+      menuCats.appendChild(b);
     });
   }
 
@@ -367,6 +482,7 @@
       featuredPdps = data.featured || [];
       products.forEach(function(p){ byPdp[p.pdp] = p; });
       buildChips();
+      buildMenu();
       render();
     })
     .catch(function(){
