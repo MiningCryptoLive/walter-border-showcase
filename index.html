@@ -176,6 +176,15 @@
     gap:10px;
     box-shadow:0 1px 3px rgba(74,44,23,.08);
   }
+  .card img.prod{
+    width:calc(100% + 36px);
+    margin:-18px -18px 0;
+    aspect-ratio:1/1;
+    object-fit:cover;
+    display:block;
+    border-radius:13px 13px 0 0;
+    background:var(--tan);
+  }
   .card .cat{
     align-self:flex-start;
     font-size:.72rem;
@@ -366,6 +375,15 @@
   function card(product, isFeatured){
     var el = document.createElement("article");
     el.className = "card" + (isFeatured ? " featured" : "");
+    if (product.img){
+      var img = document.createElement("img");
+      img.className = "prod";
+      img.alt = product.name;
+      img.loading = "lazy";
+      img.onerror = function(){ img.remove(); };
+      img.src = product.img;
+      el.appendChild(img);
+    }
     var tag = document.createElement("span");
     tag.className = isFeatured ? "pick" : "cat";
     tag.textContent = isFeatured ? "★ Top Pick · " + product.category : product.category;
