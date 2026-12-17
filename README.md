@@ -1,4 +1,4 @@
-# Walter Border — TikTok Shop Showcase
+# Walter's Picks — TikTok Shop Showcase
 
 A clean, searchable catalog of Walter's TikTok Shop product showcase (799
 products), built as a single static page. No frameworks, no build step, no
